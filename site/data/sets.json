@@ -1,0 +1,13 @@
+[
+{"name":"The five main bands","note":"World events, music, literature, science and art, from everywhere.","year":1550,"span":100,"bands":[{"t":"world"},{"t":"music"},{"t":"literature"},{"t":"science"},{"t":"art"}]},
+{"name":"Reformation and the printing press","note":"Luther's reach, what presses were producing, and the art and music around them.","year":1525,"span":50,"bands":[{"t":"world","r":"de"},{"q":"Luther"},{"q":"print"},{"t":"art","r":"de"},{"t":"music"}]},
+{"name":"The birth of opera","note":"Opera appears around 1600, and Venice opens a public opera house in 1637. See what surrounded it.","year":1620,"span":50,"bands":[{"q":"opera"},{"t":"music","r":"it"},{"t":"art","r":"it"},{"t":"science","r":"it"},{"t":"world","r":"it"}]},
+{"name":"The Dutch Golden Age","note":"Trade, war, lenses and painting in the Low Countries.","year":1650,"span":50,"bands":[{"t":"world","r":"nl"},{"t":"art","r":"nl"},{"t":"science","r":"nl"},{"t":"literature","r":"nl"}]},
+{"name":"Three empires","note":"Ottoman, Mughal and Chinese events beside Western Europe. The first three are thinly covered in the source.","year":1580,"span":100,"bands":[{"t":"world","r":"me"},{"t":"world","r":"in"},{"t":"world","r":"cn"},{"t":"world","r":"we"}]},
+{"name":"Shakespeare's London","note":"The playhouses, the court and the music, with Italy for comparison.","year":1600,"span":25,"bands":[{"q":"Shakespeare"},{"t":"literature","r":"gb"},{"t":"world","r":"gb"},{"t":"music","r":"gb"},{"t":"literature","r":"it"}]},
+{"name":"Two revolutions","note":"America and France, with Mozart and Haydn at work next door.","year":1789,"span":25,"bands":[{"t":"world","r":"us"},{"t":"world","r":"fr"},{"t":"music","r":"de"},{"t":"literature","r":"fr"},{"t":"science"}]},
+{"name":"Steam and speed","note":"Railways and photography arrive while painters and novelists look on.","year":1845,"span":50,"bands":[{"q":"railway"},{"q":"photograph"},{"t":"art","r":"gb"},{"t":"literature","r":"gb"},{"t":"science"}]},
+{"name":"Russia and the West","note":"The great Russian novels and operas, against events at home and French writing.","year":1868,"span":25,"bands":[{"t":"literature","r":"ru"},{"t":"music","r":"ru"},{"t":"world","r":"ru"},{"t":"literature","r":"fr"}]},
+{"name":"Paris in the age of Impressionism","note":"The painters, with the writers, composers and politics around them.","year":1874,"span":25,"bands":[{"t":"art","r":"fr"},{"t":"literature","r":"fr"},{"t":"music","r":"fr"},{"t":"world","r":"fr"},{"t":"architecture","r":"fr"}]},
+{"name":"Japan opens","note":"Japanese events and art beside France, where Japanese prints were soon being collected.","year":1860,"span":50,"bands":[{"t":"world","r":"jp"},{"t":"art","r":"jp"},{"t":"art","r":"fr"},{"t":"world","r":"us"}]}
+]

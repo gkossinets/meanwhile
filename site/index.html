@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Meanwhile</title>
+<meta name="claude:search" content="An interactive history browser with parallel timelines stacked like channels on a television screen, 1450 to 1900. Turn a dial or drag sideways to see what was happening at the same time in politics, music, literature, science, art and architecture. Bands can be added, reordered, limited to a region or made from a keyword, with eras behind them and ready-made sets to start from. Hovering explains an event, which links to Wikipedia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@400;600;700&family=Archivo:wdth,wght@125,800&display=swap">
+<style>
+/* A television set: one red plastic housing, flat test-card colours for the channels. One palette in both themes. */
+:root{--case:#d93a24;--dark:#1b1514;--ink:#1b1514;--lite:#fff6ea;--f:"Archivo Narrow","Arial Narrow",Arial,sans-serif;--w:Archivo,"Arial Black",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:light;margin:0;background:var(--case);color:var(--ink);font:16px/1.4 var(--f);display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+button,select,input{font:600 16px/1.2 var(--f);color:inherit}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:flex;gap:8px;align-items:center;padding:8px 14px;color:var(--lite);flex-wrap:wrap}
+.top h1{font:800 24px/1 var(--w);font-stretch:125%;margin:0 auto 0 0}
+.key{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#a92816;color:var(--lite)}
+.key[aria-pressed=true]{background:var(--lite);color:var(--ink)}
+select.key option{color:#1b1514;background:#fff}
+</style>
+<header class="top"><h1>Meanwhile</h1>
+<select class="key" id="region-all" aria-label="Region for every band"></select>
+<button class="key" id="sets">Sets</button>
+<button class="key" id="eras" aria-pressed="true">Eras</button>
+<button class="key" id="lives" aria-pressed="true">Lives</button>
+<button class="key" id="list" aria-pressed="false">Year list</button>
+<button class="key" id="add">Add band</button></header>
+
+<style>
+main{flex:1;display:flex;gap:10px;padding:0 14px;min-height:0}
+.tube{flex:1;position:relative;background:var(--dark);border:8px solid var(--dark);border-radius:20px;overflow:hidden}
+#scr{position:absolute;inset:0;overflow:auto;border-radius:12px;scrollbar-width:none;cursor:grab;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#scr::-webkit-scrollbar{display:none}#scr.drag{cursor:grabbing;user-select:none}
+#in{position:relative}
+#axis{position:sticky;top:0;height:30px;background:var(--dark);color:var(--lite);z-index:6;font:700 15px/30px var(--f)}
+#axis span{position:absolute;padding-left:6px;border-left:2px solid var(--lite);height:30px;white-space:nowrap}
+#axis span.s{border-color:#8d7d78;color:#cfc2bc;font-weight:400;font-size:13px}
+.band{position:relative;border-bottom:3px solid var(--dark);overflow:clip}
+.bh{position:sticky;left:0;height:40px;display:flex;align-items:center;gap:4px;z-index:4;padding-left:2px;pointer-events:none;width:max-content;max-width:var(--vw)}
+.bh>*{pointer-events:auto}
+.bh b{font:800 17px/1 var(--w);font-stretch:125%;padding-right:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bh button,.bh select{border:0;background:none;height:40px;min-width:40px;border-radius:6px;font-size:15px}
+.bh select{field-sizing:content;max-width:230px;text-decoration:underline;text-underline-offset:3px;padding:0 4px}
+.bh button:hover,.bh select:hover{background:#0002}
+.grip{cursor:grab;touch-action:none}.grip svg,.bh .x svg{display:block;margin:auto}
+.tk{position:absolute;top:0;bottom:0;width:1px;background:#1b151426;pointer-events:none}
+.ev{position:absolute;height:22px;padding:0 4px 0 0;border:0;background:none;font:400 14.5px/22px var(--f);white-space:nowrap;text-align:left;color:var(--ink)}
+.ev::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ink);margin:0 5px 1px -4px}
+.ev:hover,.ev.now{background:var(--ink);color:#fff;border-radius:4px;z-index:3}
+.ev:hover::before,.ev.now::before{background:#fff;margin-left:4px}.ev:hover,.ev.now{margin-left:-8px}
+.ev.big{font-weight:700}
+.lf{position:absolute;height:19px;border:0;padding:0;background:#1b151424;border-radius:3px;font:400 13.5px/19px var(--f);text-align:left;display:block;color:var(--ink)}
+.lf span{position:sticky;left:6px;padding:0 6px;white-space:nowrap;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.er{position:absolute;height:20px;border:2px solid #1b1514b0;padding:0;background:#ffffff4d;border-radius:4px;font:700 13.5px/16px var(--f);text-align:left;display:block;color:var(--ink)}
+.er span{position:sticky;left:6px;padding:0 6px;white-space:nowrap;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.er:hover{background:var(--ink);color:#fff}
+.lf:hover{background:var(--ink);color:#fff}
+.dn{position:absolute;bottom:0;height:10px;pointer-events:none}
+.none{position:sticky;left:14px;display:inline-block;font-size:15px;padding-top:2px}
+#needle{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--case);z-index:7;pointer-events:none;box-shadow:0 0 0 1px #fff9}
+#msg{position:absolute;inset:auto 12px 12px;background:var(--dark);color:var(--lite);padding:10px 14px;border-radius:8px;z-index:9}
+aside{width:310px;flex:none;background:var(--lite);border-radius:20px;padding:16px;overflow:auto;overscroll-behavior:contain}
+aside h2{font:800 22px/1.1 var(--w);font-stretch:125%;margin:0 0 10px}
+aside h3{font:700 15px/1.2 var(--f);margin:14px 0 4px;padding:4px 8px;border-radius:5px}
+aside button{display:block;width:100%;border:0;background:none;text-align:left;font:400 15px/1.35 var(--f);padding:6px 8px;border-radius:5px}
+aside button:hover{background:#1b151414}aside p{margin:4px 8px;font-size:14px}
+@media(max-width:600px){.bh select{max-width:112px}}
+@media(max-width:900px){aside{position:fixed;inset:auto 14px 14px;width:auto;max-height:60dvh;z-index:20;box-shadow:0 8px 40px #0008}main{padding:0 8px}}
+</style>
+<main><div class="tube"><div id="scr" tabindex="0" role="region" aria-label="Parallel timelines. Left and right arrows change the year."><div id="in"><div id="axis"></div><div id="bands"></div></div></div><div id="needle"></div><div id="msg" role="status">Loading events…</div></div>
+<aside id="side" hidden aria-label="What happened this year"></aside></main>
+
+<style>
+.deck{display:grid;grid-template-columns:minmax(150px,auto) minmax(0,1fr) auto;gap:8px 20px;align-items:center;padding:10px 18px 12px;color:var(--lite)}
+#yr{font:800 clamp(38px,6vw,60px)/1 var(--w);font-stretch:125%;font-variant-numeric:tabular-nums;width:4.1ch;border:0;background:none;color:var(--lite);padding:0}
+#tuner{position:relative;height:52px;cursor:pointer;touch-action:none}
+#tuner canvas{position:absolute;inset:0;width:100%;height:100%}
+#knob{width:96px;height:96px;border-radius:50%;background:var(--dark);border:6px solid var(--lite);position:relative;cursor:grab;touch-action:none}
+#knob i{position:absolute;inset:0;border-radius:50%}
+#knob i::before{content:"";position:absolute;left:50%;top:6px;width:6px;height:24px;margin-left:-3px;border-radius:3px;background:var(--lite)}
+.mid{display:grid;gap:6px}.span{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:15px}
+.span .key{min-width:48px;padding:0 8px}
+.src{grid-column:1/-1;font-size:13px;margin:0;line-height:1.3}.src a{color:inherit}
+@media(max-width:600px){.top .key{font-size:15px;min-width:30%}.deck{grid-template-columns:minmax(0,1fr) auto;padding:8px 14px}.mid{grid-column:1/-1;grid-row:2}#knob{width:80px;height:80px}#knob i::before{height:18px}.top h1{width:100%}.top .key{padding:0 10px;flex:1}}
+dialog{border:0;border-radius:16px;padding:20px;background:var(--lite);color:var(--ink);width:min(440px,calc(100vw - 28px))}
+dialog::backdrop{background:#1b1514aa}
+dialog h2{font:800 22px/1.1 var(--w);font-stretch:125%;margin:0 0 14px}
+dialog label{display:block;font-weight:700;margin:14px 0 6px}
+dialog input,dialog select{width:100%;height:46px;border:2px solid var(--ink);border-radius:8px;background:#fff;padding:0 10px}
+.tp{display:flex;flex-wrap:wrap;gap:6px}.tp button{min-height:44px;border:2px solid var(--ink);border-radius:8px;padding:0 12px}.tp [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.act{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}.act button{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:#1b151418}.act .go{background:var(--ink);color:#fff}
+#card{position:fixed;z-index:30;width:min(360px,calc(100vw - 28px));background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 0 0 3px var(--ink),0 12px 40px #0007;max-height:70dvh;overflow:auto}
+#tip{position:fixed;z-index:29;width:min(330px,calc(100vw - 28px));background:var(--dark);color:var(--lite);border-radius:10px;padding:11px 14px;pointer-events:none;font-size:15px;box-shadow:0 0 0 2px var(--lite),0 10px 30px #0006}
+#tip b{display:block;font-size:16px;line-height:1.25;margin-bottom:3px}#tip p{margin:0}#tip p+p{margin-top:8px;padding-top:8px;border-top:1px solid #fff6ea40;color:#e2d5cc}
+#setlist{display:grid;gap:6px;max-height:58dvh;overflow:auto;margin:0 -6px;padding:3px 6px}
+#setlist button{text-align:left;border:0;border-radius:8px;background:#1b151412;padding:10px 12px;min-height:44px}#setlist button:hover{background:#1b151426}
+#setlist small{display:block;font:400 15px/1.35 var(--f);margin-top:2px}
+#card h2{font:700 19px/1.2 var(--f);margin:0 30px 6px 0}#card p{margin:0 0 10px}
+#card ul{list-style:none;margin:0;padding:0}#card a{display:block;padding:9px 0;color:#a92816;font-weight:600;border-top:1px solid #1b151422}
+#card .cl{position:absolute;right:4px;top:4px;width:44px;height:44px;border:0;background:none}
+</style>
+<footer class="deck"><input id="yr" inputmode="numeric" maxlength="4" aria-label="Year; type one from 1450 to 1900">
+<div class="mid"><div id="tuner" aria-hidden="true"><canvas></canvas></div>
+<div class="span" id="span" role="group" aria-label="Years on screen"></div></div>
+<div id="knob" role="slider" tabindex="0" aria-label="Year dial" aria-valuemin="1450" aria-valuemax="1900"><i></i></div>
+<p class="src">Prototype. Text shortened from Wikipedia’s “year in…” pages (<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>); lifespans and places from Wikidata. Eras are hand-written and their dates approximate. Prominence follows how many Wikipedia languages cover a linked article.</p></footer>
+<div id="card" hidden role="dialog" aria-label="Event"></div>
+<div id="tip" role="tooltip" hidden></div>
+<dialog id="sdlg"><h2>Sets of bands</h2><div id="setlist"></div><div class="act"><button id="sno">Close</button></div></dialog>
+<dialog id="dlg"><h2>Add a band</h2><div class="tp" id="tp"></div>
+<label for="kw">Or a keyword</label><input id="kw" placeholder="opera, plague, Venice, Bach" autocomplete="off">
+<label for="rg">Region</label><select id="rg"></select>
+<div class="act"><button id="no">Cancel</button><button class="go" id="ok">Add band</button></div></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),Y0=1450,Y1=1900,scr=$('scr');
+const TOP={world:['World events','#f4c430'],music:['Music','#f59fb6'],literature:['Literature','#8fd0ee'],science:['Science','#f3efe6'],art:['Art','#f7935a'],architecture:['Architecture','#c3b1ee']};
+const CTRY={gb:'Britain',ie:'Ireland',fr:'France',de:'Germany and Austria',it:'Italy',es:'Spain and Portugal',nl:'Low Countries',no:'Nordic countries',ch:'Switzerland',ee:'Central and Eastern Europe',ru:'Russia',us:'United States',ca:'Canada',la:'Latin America and Caribbean',me:'Middle East and North Africa',af:'Sub-Saharan Africa',in:'South Asia',cn:'China',jp:'Japan',as:'Rest of East and SE Asia',oc:'Oceania'};
+const W=['gb','ie','fr','de','it','es','nl','no','ch'],GRP={all:['Everywhere',null],we:['Western Europe',W],eu:['All of Europe',[...W,'ee','ru']],am:['The Americas',['us','ca','la']],asia:['Asia',['in','cn','jp','as']],non:['Outside Europe',Object.keys(CTRY).filter(k=>!W.includes(k)&&k!='ee'&&k!='ru')]};
+const regs=r=>GRP[r]?GRP[r][1]:[r],rname=r=>GRP[r]?GRP[r][0]:CTRY[r];
+const ropts=(sel)=>`<optgroup label="Groups">${Object.keys(GRP).map(k=>`<option value="${k}"${k==sel?' selected':''}>${GRP[k][0]}</option>`).join('')}</optgroup><optgroup label="Places">${Object.keys(CTRY).map(k=>`<option value="${k}"${k==sel?' selected':''}>${CTRY[k]}</option>`).join('')}</optgroup>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const wiki=t=>'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_'));
+const MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+
+let S={y:1550,span:100,lives:true,eras:true,bands:['world','music','literature','science','art'].map(t=>({t,r:'all'}))};
+try{const o=JSON.parse(localStorage.getItem('meanwhile-1'));if(o&&o.bands&&o.bands.every(b=>b.q||TOP[b.t]))S={...S,...o}}catch(e){}
+let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{localStorage.setItem('meanwhile-1',JSON.stringify(S))}catch(e){}},300)};
+
+/* ---- data: 50-year files, fetched when the view comes near them ---- */
+const chunks={},EV=[];let LV=[],ER=[],SETS=[],ABOUT={},fail=false;
+function load(c){
+  if(c<Y0||c>Y1||chunks[c])return chunks[c];
+  return chunks[c]=fetch(`data/${c}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{
+    for(const [b,y,s,t,m,g,d,k,l,o] of a){
+      const i=MON.findIndex(x=>d.toLowerCase().includes(x)),n=+(d.match(/\d+/)||[15])[0];
+      let lab=t.length<=46?t:k=='x'?m.replace(/ \([^)]*\)$/,''):t;
+      if(lab.length>46)lab=lab.slice(0,44).replace(/[\s,;:–—-]*\S*$/,'')+'…';
+      EV.push({b,y,s,t,m,g:g.match(/../g)||[],d,l,o,x:y+(i<0?.5:(i+n/31)/12),lab});
+    }
+    relay()}).catch(()=>{fail=true;delete chunks[c];status()});
+}
+const need=()=>{const q=S.bands.some(b=>b.q),p=[];for(let c=Y0;c<=Y1;c+=50)if(q||(c+50>S.y-S.span&&c<S.y+S.span))p.push(load(c));return p};
+fetch('data/lives.json').then(r=>r.json()).then(a=>{LV=a.map(([b,b0,d0,s,n,g,o])=>({b,b0,d0,s,n,o,g:g.match(/../g)||[]}));relay()}).catch(()=>{});
+fetch('data/eras.json').then(r=>r.json()).then(a=>{ER=a.map(([b,a0,z0,n,t,m,g])=>({b,a0,z0,n,t,m,era:1,g:g.match(/../g).flatMap(c=>GRP[c]?GRP[c][1]:[c])}));relay()}).catch(()=>{});
+fetch('data/about.json').then(r=>r.json()).then(a=>ABOUT=a).catch(()=>{});
+fetch('data/sets.json').then(r=>r.json()).then(a=>{SETS=a;$('setlist').innerHTML=a.map((s,i)=>`<button data-i="${i}">${esc(s.name)}<small>${esc(s.note)}</small></button>`).join('')}).catch(()=>{});
+const status=()=>{const m=$('msg');m.hidden=EV.length&&!fail;m.textContent=fail?'Some events could not be loaded. Reload the page to try again.':'Loading events…'};
+
+/* ---- layout: most prominent first, each label takes the first free row ---- */
+let ppy=8,pad=400,L=[],queued=0,cx=document.createElement('canvas').getContext('2d');
+const X=y=>pad+(y-Y0)*ppy,wid={};
+const tw=(s,b)=>{const k=(b?'b':'')+s;if(!(k in wid)){cx.font=(b?'700':'400')+' 14.5px "Archivo Narrow"';wid[k]=cx.measureText(s).width}return wid[k]};
+function rowset(n,w){const R=Array.from({length:n},()=>new Uint8Array(Math.ceil(w/4)+2));
+  return(a,b)=>{a=Math.max(0,a>>2);b=Math.min(R[0]?R[0].length:0,(b>>2)+1);for(let i=0;i<n;i++){let ok=1;for(let j=a;j<b;j++)if(R[i][j]){ok=0;break}if(ok){R[i].fill(1,a,b);return i}}return -1}}
+const pass=(b,e)=>{const r=regs(b.r);if(r&&!e.g.some(g=>r.includes(g)))return false;return b.q?b.re.test(e.t)||b.re.test(e.m||''):e.b==b.t};
+function relay(){if(!queued){queued=1;requestAnimationFrame(()=>{queued=0;layout()})}}
+function layout(){
+  const vw=scr.clientWidth,vh=scr.clientHeight;if(!vw)return;
+  pad=vw/2;ppy=vw/S.span;const w=pad*2+(Y1-Y0+1)*ppy,nl=S.lives?2:0,n=S.bands.length;
+  $('in').style.width=w+'px';scr.style.setProperty('--vw',vw+'px');
+  L=S.bands.map(b=>{
+    if(b.q)b.re=new RegExp('(^|[^\\p{L}])'+b.q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'iu');
+    /* eras first: listed in order of importance, two rows at most */
+    const er=[];let ne=0;if(S.eras&&!b.q){const p3=rowset(2,w),rg=regs(b.r);for(const p of ER){if(p.b!=b.t||rg&&!p.g.some(g=>rg.includes(g)))continue;
+      const a=X(p.a0),z=X(Math.min(p.z0,Y1+1)),i=p3(a+6,z-7);if(i>=0){er.push({p,x:a,w:z-a-2,r:i});ne=Math.max(ne,i+1)}}}
+    const eh=ne?ne*22+4:0,rows=Math.max(3,Math.min(12,Math.floor(((vh-30)/n-3-40-eh-nl*21-14)/22)));
+    const all=EV.filter(e=>pass(b,e)).sort((p,q)=>q.s-p.s),put=rowset(rows,w),ev=[],seen=new Set,named=new Map,cnt=new Float32Array(Y1-Y0+2);
+    for(const e of all){cnt[e.y-Y0]++;const k=e.lab+e.y;if(seen.has(k))continue;seen.add(k);
+      /* one label per article within five years: the Gregorian calendar reaches each country separately */
+      const t=e.lab.toLowerCase();if(t==e.m.toLowerCase()){const w0=named.get(t);if(w0!==undefined&&Math.abs(w0-e.y)<=5)continue;named.set(t,e.y)}
+      const x=X(e.x),W=tw(e.lab,1)+20,r=put(x-8,x+W);if(r>=0)ev.push({e,x,w:W,r})}
+    const lf=[];if(nl){const p2=rowset(nl,w);for(const p of LV){if(b.q||p.b!=b.t)continue;const r=regs(b.r);if(r&&!p.g.some(g=>r.includes(g)))continue;
+      const a=X(Math.max(p.b0,Y0-60)),z=X(Math.min(p.d0+1,Y1+60)),i=p2(Math.max(0,a),z);if(i>=0)lf.push({p,x:a,w:z-a-3,r:i})}}
+    return{b,ev,lf,er,eh,cnt,rows,h:40+eh+rows*22+nl*21+14,total:all.length}});
+  drawBands();go(S.y,1);status();side();
+}
+function drawBands(){
+  $('bands').innerHTML=L.map((l,i)=>{const b=l.b,nm=b.q?esc(b.q):TOP[b.t][0];
+    return`<section class="band" data-i="${i}" style="height:${l.h}px;background:${b.q?'#fff':TOP[b.t][1]}" aria-label="${nm}"><div class="bh"><button class="grip" aria-label="Move ${nm}: drag, or use up and down arrows"><svg width="14" height="16" fill="currentColor"><path d="M0 2h14v2H0zm0 5h14v2H0zm0 5h14v2H0z"/></svg></button><b>${nm}</b><select aria-label="Region for ${nm}">${ropts(b.r)}</select><button class="x" aria-label="Remove ${nm}"><svg width="14" height="14" stroke="currentColor" stroke-width="2.4"><path d="M2 2l10 10M12 2L2 12"/></svg></button></div>${EV.length&&!l.total?`<span class="none">Nothing tagged ${esc(rname(b.r))} in the years loaded.</span>`:''}<div class="lay"></div></section>`}).join('')||'<p style="color:#fff6ea;position:sticky;left:20px;width:260px;padding:20px 0">No bands on screen. Use Add band to start.</p>';
+  from=null;
+}
+/* ---- draw only what is near the viewport ---- */
+let from=null;
+function paint(){
+  const vw=scr.clientWidth,a=scr.scrollLeft-vw*.6,z=scr.scrollLeft+vw*1.6;
+  if(from!==null&&Math.abs(from-scr.scrollLeft)<vw*.3)return mark();from=scr.scrollLeft;
+  const st=S.span>50?10:S.span>10?5:1,sub=S.span>50?5:1;let ax='',tk='';
+  for(let y=Y0;y<=Y1;y++){const x=X(y);if(x<a||x>z)continue;if(y%st==0){ax+=`<span style="left:${x}px">${y}</span>`;tk+=`<i class="tk" style="left:${x}px"></i>`}else if(S.span<=50&&S.span>10&&vw/S.span>34)ax+=`<span class="s" style="left:${x}px">${String(y).slice(2)}</span>`}
+  $('axis').innerHTML=ax;
+  document.querySelectorAll('.lay').forEach((el,i)=>{const l=L[i],b=40+l.eh+l.rows*22;
+    let mx=1;for(const c of l.cnt)mx=Math.max(mx,c);let d='';for(let y=0;y<=Y1-Y0;y++){const x=X(y+Y0);if(l.cnt[y]&&x>a&&x<z)d+=`M${(x-a).toFixed(1)} 10v-${(9*l.cnt[y]/mx).toFixed(1)}h${Math.max(1,ppy-1).toFixed(1)}V10z`}
+    el.innerHTML=tk+l.er.map((o,j)=>o.x+o.w<a||o.x>z?'':`<button class="er" data-r="${j}" style="left:${o.x}px;width:${o.w}px;top:${40+o.r*22}px"><span>${esc(o.p.n)}</span></button>`).join('')+l.ev.map((o,j)=>o.x+o.w<a||o.x>z?'':`<button class="ev${o.e.s>=45?' big':''}" data-j="${j}" style="left:${o.x}px;top:${40+l.eh+o.r*22}px">${esc(o.e.lab)}</button>`).join('')+l.lf.map((o,j)=>o.x+o.w<a||o.x>z?'':`<button class="lf" data-p="${j}" style="left:${o.x}px;width:${o.w}px;top:${b+2+o.r*21}px"><span>${esc(o.p.n)}</span></button>`).join('')+`<svg class="dn" style="left:${a}px" width="${z-a}" height="10" fill="#1b151466"><path d="${d}"/></svg>`});
+  mark();
+}
+function mark(){const y=Math.floor(S.y);document.querySelectorAll('.lay').forEach((el,i)=>el.querySelectorAll('.ev').forEach(n=>n.classList.toggle('now',L[i].ev[n.dataset.j].e.y==y)))}
+/* ---- one source of truth for the year ---- */
+let own=0;
+function go(y,q){S.y=Math.max(Y0,Math.min(Y1+.999,y));own=1;scr.scrollLeft=X(S.y)-scr.clientWidth/2;show()}
+function show(){untip();const y=Math.floor(S.y);if(document.activeElement!=$('yr'))$('yr').value=y;$('knob').setAttribute('aria-valuenow',y);$('knob').firstChild.style.transform=`rotate(${(S.y-Y0)*720/S.span}deg)`;need();paint();tune();if(y!=side.y)side();save()}
+scr.addEventListener('scroll',()=>{const y=Y0+(scr.scrollLeft+scr.clientWidth/2-pad)/ppy;if(own){own=0;if(Math.abs(y-S.y)*ppy<2)return}S.y=Math.max(Y0,Math.min(Y1+.999,y));hide();show()});
+function side(){const el=$('side');side.y=Math.floor(S.y);if(el.hidden)return;side.o=[];
+  el.innerHTML=`<h2>Meanwhile, in ${side.y}</h2>`+S.bands.map((b,i)=>{const s=new Set,a=EV.filter(e=>e.y==side.y&&(!b.q||b.re)&&pass(b,e)).sort((p,q)=>q.s-p.s).filter(e=>!s.has(e.m)&&s.add(e.m)).slice(0,3);
+    return`<h3 style="background:${b.q?'#fff':TOP[b.t][1]}">${b.q?esc(b.q):TOP[b.t][0]}${b.r=='all'?'':', '+rname(b.r)}</h3>`+(a.map(e=>`<button data-o="${side.o.push(e)-1}">${esc(e.t)}</button>`).join('')||'<p>Nothing listed this year.</p>')}).join('')}
+/* ---- tuner strip ---- */
+function tune(){const c=$('tuner').firstChild,w=c.clientWidth,h=52,r=devicePixelRatio||1;if(!w)return;if(c.width!=Math.round(w*r)){c.width=w*r;c.height=h*r}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
+  const x=y=>8+(y-Y0)/(Y1-Y0+1)*(w-16);g.fillStyle='#a92816';g.fillRect(0,20,w,32);g.fillStyle='#fff6ea';g.font='600 14px "Archivo Narrow"';g.textAlign='center';
+  for(let y=Y0;y<=Y1;y+=10){const m=y%50==0;g.fillRect(x(y)-.5,m?20:28,m?2:1,m?14:6);if(m&&(w>480||y%100==0))g.fillText(y,Math.max(16,Math.min(w-16,x(y))),14)}
+  g.fillStyle='#fff6ea40';g.fillRect(x(S.y-S.span/2),20,x(S.y+S.span/2)-x(S.y-S.span/2),32);g.fillStyle='#fff6ea';g.fillRect(x(S.y)-1.5,20,3,32)}
+const tp=e=>{const r=$('tuner').getBoundingClientRect();go(Y0+(e.clientX-r.left-8)/(r.width-16)*(Y1-Y0+1))};
+$('tuner').onpointerdown=e=>{$('tuner').setPointerCapture(e.pointerId);hide();tp(e)};$('tuner').onpointermove=e=>{if(e.buttons)tp(e)};
+/* ---- knob ---- */
+const K=$('knob');let ka=null;const ang=e=>{const r=K.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)};
+K.onpointerdown=e=>{K.setPointerCapture(e.pointerId);ka=ang(e);hide()};
+K.onpointermove=e=>{if(ka===null)return;const a=ang(e);let d=a-ka;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;ka=a;go(S.y+d/(2*Math.PI)*S.span/2)};
+K.onpointerup=K.onpointercancel=()=>ka=null;
+K.addEventListener('wheel',e=>{e.preventDefault();go(S.y+(e.deltaY||e.deltaX)*S.span/4000)},{passive:false});
+const keys=e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(!d||(e.currentTarget==scr&&!/Left|Right/.test(e.key))||e.target.matches('select,.grip'))return;e.preventDefault();hide();go(Math.floor(S.y)+.5+d)};
+K.onkeydown=keys;scr.onkeydown=keys;
+$('yr').onchange=()=>{const v=+$('yr').value;if(v>=Y0&&v<=Y1)go(v+.5);else $('yr').value=Math.floor(S.y)};
+$('yr').onkeydown=e=>{if(e.key=='Enter')$('yr').blur()};
+/* ---- zoom ---- */
+const SP=[100,50,25,10];
+function zoom(s){S.span=s;hide();spans();layout()}
+function spans(){$('span').innerHTML=SP.map(s=>`<button class="key" data-s="${s}" aria-pressed="${s==S.span}">${s}</button>`).join('')+'<span>years on screen</span>'}
+$('span').onclick=e=>{const b=e.target.closest('button');if(b)zoom(+b.dataset.s)};
+let zt=0;scr.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();if(Date.now()-zt<350)return;const i=SP.indexOf(S.span)+(e.deltaY<0?1:-1);if(SP[i]){zt=Date.now();zoom(SP[i])}},{passive:false});
+/* ---- drag the screen (mouse; touch scrolls natively) ---- */
+let dr=null,moved=0;
+scr.addEventListener('pointerdown',e=>{moved=0;if(e.pointerType!='mouse'||e.button||e.target.closest('.bh'))return;dr=[e.clientX,e.clientY,scr.scrollLeft,scr.scrollTop]});
+addEventListener('pointermove',e=>{if(!dr)return;const x=e.clientX-dr[0],y=e.clientY-dr[1];if(!moved&&Math.abs(x)+Math.abs(y)<5)return;moved=1;scr.classList.add('drag');scr.scrollLeft=dr[2]-x;scr.scrollTop=dr[3]-y});
+addEventListener('pointerup',()=>{dr=null;scr.classList.remove('drag')});
+/* ---- bands: move, filter, remove ---- */
+const B=$('bands');let mv=null;const swap=(i,j)=>{if(j<0||j>=S.bands.length)return false;[S.bands[i],S.bands[j]]=[S.bands[j],S.bands[i]];layout();return true};
+B.addEventListener('pointerdown',e=>{const g=e.target.closest('.grip');if(g){mv=+g.closest('.band').dataset.i;e.preventDefault()}});
+addEventListener('pointermove',e=>{if(mv===null)return;const el=[...B.children],r=el[mv].getBoundingClientRect();if(e.clientY<r.top-8&&swap(mv,mv-1))mv--;else if(e.clientY>r.bottom+8&&swap(mv,mv+1))mv++});
+addEventListener('pointerup',()=>mv=null);addEventListener('pointercancel',()=>{mv=null;dr=null});
+B.addEventListener('keydown',e=>{const g=e.target.closest('.grip'),d={ArrowUp:-1,ArrowDown:1}[e.key];if(!g||!d)return;e.preventDefault();const i=+g.closest('.band').dataset.i;if(swap(i,i+d))B.children[i+d].querySelector('.grip').focus()});
+B.addEventListener('change',e=>{S.bands[e.target.closest('.band').dataset.i].r=e.target.value;hide();layout()});
+B.addEventListener('click',e=>{const x=e.target.closest('.x');if(x){S.bands.splice(x.closest('.band').dataset.i,1);hide();return layout()}
+  if(moved)return;const v=e.target.closest('.ev,.lf,.er');if(v)card(item(v),v)});
+function item(v){if(v.dataset.o)return side.o[v.dataset.o];const l=L[v.closest('.band').dataset.i],d=v.dataset;return d.j?l.ev[d.j].e:d.r?l.er[d.r].p:l.lf[d.p].p}
+/* ---- event card ---- */
+let back;const hide=()=>{$('card').hidden=true;untip()};
+const when=e=>e.era?`${e.n}, about ${e.a0} to ${e.z0}`:e.n?`${e.n}, ${e.b0} to ${e.d0}`:e.d?e.d+(/\d{4}/.test(e.d)?'':', '+e.y):''+e.y;
+/* Short explanation: stored Wikipedia introduction, else Wikidata's one-liner. */
+const about=e=>{const t=e.era?'':e.n||e.m;return ABOUT[t]?ABOUT[t]:e.o?t.replace(/ \([^)]*\)$/,'')+': '+e.o:''};
+/* Hosted outside claude.ai, missing introductions are fetched from Wikipedia as you hover. */
+let live=!/claude/.test(location.hostname);
+function more(e){const t=e.n||e.m;if(!live||e.era||ABOUT[t])return Promise.resolve();
+  return fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.replace(/ /g,'_'))).then(r=>r.ok?r.json():{}).then(j=>{if(!j.extract)return;let x=j.extract;if(x.length>300)x=x.slice(0,300).replace(/\s\S*$/,'')+'…';ABOUT[t]=x}).catch(()=>{live=false})}
+let tt,tn=0;const untip=()=>{clearTimeout(tt);tn++;$('tip').hidden=true};
+function tip(e,at,px){const el=$('tip'),me=++tn,draw=()=>{const a=about(e),t=e.t||'';
+    el.innerHTML=`<b>${esc(when(e))}</b>${t?`<p>${esc(t)}</p>`:''}${a?`<p>${esc(a)}</p>`:''}`;el.hidden=false;
+    const r=at.getBoundingClientRect(),h=el.offsetHeight,w=el.offsetWidth;el.style.left=Math.max(14,Math.min(innerWidth-w-14,px))+'px';el.style.top=(r.bottom+h+16<innerHeight?r.bottom+8:Math.max(8,r.top-h-8))+'px'};
+  draw();more(e).then(()=>{if(me==tn&&at.isConnected&&ABOUT[e.n||e.m])draw()})}
+const TG='.ev,.lf,.er,#side button';
+addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const v=e.target.closest?.(TG);if(v&&v.contains(e.relatedTarget))return;untip();if(!v||dr||!$('card').hidden)return;const px=e.clientX-20;tt=setTimeout(()=>v.isConnected&&tip(item(v),v,px),180)});
+document.documentElement.addEventListener('pointerleave',untip);
+addEventListener('focusin',e=>{const v=e.target.closest(TG);if(v&&v.matches(':focus-visible'))tip(item(v),v,v.getBoundingClientRect().left);else untip()});
+function card(e,at){untip();back=at;const c=$('card'),ln=e.era?[e.m]:e.n?[e.n]:[e.m,...(e.l||[])];
+  const fill=()=>{const a=about(e);return`<button class="cl" aria-label="Close"><svg width="14" height="14" stroke="currentColor" stroke-width="2.4"><path d="M2 2l10 10M12 2L2 12"/></svg></button><h2>${esc(when(e))}</h2>${e.t?`<p>${esc(e.t)}</p>`:''}${a?`<p>${esc(a)}</p>`:''}<ul>${ln.map(t=>`<li><a href="${wiki(t)}" target="_blank" rel="noopener">${esc(t)} on Wikipedia</a></li>`).join('')}</ul>`};
+  c.innerHTML=fill();c.hidden=false;const r=at.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight;c.style.left=Math.max(14,Math.min(innerWidth-w-14,r.left))+'px';c.style.top=(r.bottom+h+14<innerHeight?r.bottom+8:Math.max(14,r.top-h-8))+'px';c.querySelector('.cl').focus({preventScroll:true})}
+$('card').onclick=e=>{if(e.target.closest('.cl')){hide();back?.isConnected&&back.focus({preventScroll:true})}};
+addEventListener('keydown',e=>{if(e.key=='Escape')hide()});
+addEventListener('pointerdown',e=>{if(!e.target.closest('#card,.ev,.lf,.er,#side'))hide()});
+$('side').onclick=e=>{const b=e.target.closest('button');if(b)card(side.o[b.dataset.o],b)};
+/* ---- top row and dialog ---- */
+$('region-all').innerHTML='<option value="">All regions</option>'+ropts();
+$('region-all').onchange=e=>{for(const b of S.bands)b.r=e.target.value;e.target.value='';layout()};
+$('lives').setAttribute('aria-pressed',S.lives);$('lives').onclick=()=>{S.lives=!S.lives;$('lives').setAttribute('aria-pressed',S.lives);layout()};
+$('eras').setAttribute('aria-pressed',S.eras);$('eras').onclick=()=>{S.eras=!S.eras;$('eras').setAttribute('aria-pressed',S.eras);layout()};
+$('sets').onclick=()=>$('sdlg').showModal();$('sno').onclick=()=>$('sdlg').close();
+$('setlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=SETS[b.dataset.i];S.bands=s.bands.map(x=>({r:'all',...x}));S.span=s.span;S.y=s.year+.5;$('sdlg').close();hide();spans();layout();scr.scrollTop=0};
+const lst=v=>{$('side').hidden=!v;$('list').setAttribute('aria-pressed',v)};lst(innerWidth>1100);$('list').onclick=()=>{lst($('side').hidden);side();layout()};
+let pick='architecture';const picks=()=>$('tp').innerHTML=Object.keys(TOP).map(k=>`<button data-k="${k}" style="background:${TOP[k][1]}" aria-pressed="${k==pick&&!$('kw').value.trim()}">${TOP[k][0]}</button>`).join('');
+$('rg').innerHTML=ropts('all');$('add').onclick=()=>{$('kw').value='';picks();$('dlg').showModal()};
+$('tp').onclick=e=>{const b=e.target.closest('button');if(b){pick=b.dataset.k;$('kw').value='';picks()}};$('kw').oninput=picks;$('kw').onkeydown=e=>{if(e.key=='Enter')$('ok').click()};
+$('no').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{const q=$('kw').value.trim();S.bands.push(q?{q,r:$('rg').value}:{t:pick,r:$('rg').value});$('dlg').close();layout();scr.scrollTop=1e6};
+
+spans();const ro=new ResizeObserver(relay);ro.observe(scr);
+document.fonts.load('700 14px "Archivo Narrow"').finally(()=>{for(const k in wid)delete wid[k];relay()});
+}
+</script></body></html>

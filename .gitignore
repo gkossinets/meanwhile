@@ -1,0 +1,6 @@
+# Large, re-downloadable pipeline caches
+cache/raw_wikipedia.json
+cache/entries.json
+cache/links.json
+__pycache__/
+.DS_Store
