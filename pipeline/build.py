@@ -7,9 +7,13 @@ DESC=json.load(open('cache/descriptions.json')) if os.path.exists('cache/descrip
 if os.path.exists('cache/redirects.json'):
   for a,b in json.load(open('cache/redirects.json')).items():
     if not R.get(a) and R.get(b): R[a]=R[b]
+# Entries dropped because the source is mistaken: (year, words in the entry).
+WRONG=[(1660,'a 36-year-old member of the Parliament')]   # Pepys was 26, and not yet in Parliament
 TL=json.load(open('cache/types.json'))
 GEO=re.compile(r'island|archipelago|\bcity|state\b|country|province|territor|county|region|river|mountain|municipal|capital|colony|continent|settlement|town|village|district|department|sea\b|ocean|desert|peninsula|empire|kingdom|republic|religio|concept|discipline|field of|branch of|language|ethnic|occupation|profession|genre|type of|class of|phenomen|number|metal|currency|plant|animal|food|material|substance|constant',re.I)
-geo=lambda v:any(GEO.search(TL.get(t,'')) and t not in ('Q7725634','Q11344') for t in v[2])
+# Things that happen are not places, whatever words their type contains: a "city fire" is a fire.
+HAPPENS=re.compile(r'\b(fire|battle|siege|war|warfare|revolt|rebellion|uprising|revolution|earthquake|eruption|flood|storm|disaster|famine|epidemic|outbreak|massacre|riot|treaty|coup|assassination|expedition|campaign|conquest|coronation|funeral|election|trial|event|crisis|accident)\b',re.I)
+geo=lambda v:any(GEO.search(TL.get(t,'')) and not HAPPENS.search(TL.get(t,'')) and t not in ('Q7725634','Q11344') for t in v[2])
 def qs(s):return set(s.split())
 # --- country QID -> region code
 G={'gb':'Q145 Q174193 Q161885 Q179876 Q21 Q230791 Q22 Q330362 Q8680 Q25 Q25230 Q785 Q9676','ie':'Q27 Q215530',
@@ -73,6 +77,7 @@ SUB={'music':[('opera',r'opera|zarzuela'),('popular',r'popular|musical thea|vaud
 rows=defaultdict(list)
 for e in E:
   if not Y0<=e['y']<=Y1:continue
+  if any(y==e['y'] and w in e['t'] for y,w in WRONG):continue
   s,m,k=score(e)
   if not m:continue
   rows[(e['b'],e['y'])].append((s,e,m,k))

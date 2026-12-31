@@ -67,5 +67,7 @@
 ["world",1775,1848,"Age of Revolution","Revolutions in America, France, Haiti and Latin America, then the risings of 1848 across Europe.","Age of Revolution","weusla"],
 ["world",1803,1815,"Napoleonic Wars","France fights a series of coalitions; the settlement at Vienna redraws the map of Europe.","Napoleonic Wars","eu"],
 ["world",1848,1900,"Nation states and empire","Germany and Italy are unified, and European powers divide most of Africa between them.","New Imperialism","eu"],
-["world",1861,1877,"Civil War and Reconstruction","Slavery is abolished in the United States after a devastating war, and the rights won afterwards are soon contested.","Reconstruction era","us"]
+["world",1861,1877,"Civil War and Reconstruction","Slavery is abolished in the United States after a devastating war, and the rights won afterwards are soon contested.","Reconstruction era","us"],
+["world",1660,1688,"Restoration England","Charles II returns from exile and the monarchy resumes after eleven years of republic. Plague, fire and war with the Dutch follow within a decade; the period ends with the overthrow of James II.","Stuart Restoration","gb"],
+["literature",1660,1710,"Restoration theatre","The playhouses reopen after eighteen years, with professional actresses on the English stage and a taste for witty, risqué comedy.","Restoration comedy","gb"]
 ]
