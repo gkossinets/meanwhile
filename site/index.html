@@ -175,15 +175,18 @@ const sig=()=>S.bands.map(b=>[b.t,b.q,b.r]).join('|');let guest=null;const visit
 let tm;const save=()=>{clearTimeout(tm);tm=setTimeout(()=>{try{if(location.hash!=link())history.replaceState(null,'',link())}catch(e){}if(guest==sig())return;guest=null;try{localStorage.setItem('meanwhile-1',JSON.stringify(S))}catch(e){}},300)};
 
 /* ---- data: 50-year files, fetched when the view comes near them ---- */
+/* Ties go by place in the data, not by which file arrived first, so a link looks the same every time. */
+const rank=(p,q)=>q.s-p.s||p.n0-q.n0;
 const chunks={},EV=[];let LV=[],ER=[],SETS=[],ABOUT={},fail=false;
 function load(c){
   if(c<Y0||c>Y1||chunks[c])return chunks[c];
   return chunks[c]=fetch(`data/${c}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{
+    let n0=c*1e5;
     for(const [b,y,s,t,m,g,d,k,l,o] of a){
       const i=MON.findIndex(x=>d.toLowerCase().includes(x)),n=+(d.match(/\d+/)||[15])[0];
       let lab=t.length<=46?t:k=='x'?m.replace(/ \([^)]*\)$/,''):t;
       if(lab.length>46)lab=lab.slice(0,44).replace(/[\s,;:–—-]*\S*$/,'')+'…';
-      EV.push({b,y,s,t,m,g:g.match(/../g)||[],d,l,o,x:y+(i<0?.5:(i+n/31)/12),lab});
+      EV.push({n0:n0++,b,y,s,t,m,g:g.match(/../g)||[],d,l,o,x:y+(i<0?.5:(i+n/31)/12),lab});
     }
     relay()}).catch(()=>{fail=true;delete chunks[c];status()});
 }
@@ -212,7 +215,7 @@ function layout(){
     const er=[];let ne=0;if(S.eras&&!b.q){const p3=rowset(2,w),rg=regs(b.r);for(const p of ER){if(p.b!=b.t||rg&&!p.g.some(g=>rg.includes(g)))continue;
       const a=X(p.a0),z=X(Math.min(p.z0,Y1+1)),i=p3(a+6,z-7);if(i>=0){er.push({p,x:a,w:z-a-2,r:i});ne=Math.max(ne,i+1)}}}
     const eh=ne?ne*22+4:0,rows=Math.max(3,Math.min(12,Math.floor(((vh-30)/n-3-40-eh-nl*21-14)/22)));
-    const all=EV.filter(e=>pass(b,e)).sort((p,q)=>q.s-p.s),put=rowset(rows,w),ev=[],seen=new Set,named=new Map,cnt=new Float32Array(Y1-Y0+2);
+    const all=EV.filter(e=>pass(b,e)).sort(rank),put=rowset(rows,w),ev=[],seen=new Set,named=new Map,cnt=new Float32Array(Y1-Y0+2);
     for(const e of all){cnt[e.y-Y0]++;const k=e.lab+e.y;if(seen.has(k))continue;seen.add(k);
       /* one label per article within five years: the Gregorian calendar reaches each country separately */
       const t=e.lab.toLowerCase();if(t==e.m.toLowerCase()){const w0=named.get(t);if(w0!==undefined&&Math.abs(w0-e.y)<=5)continue;named.set(t,e.y)}
@@ -247,7 +250,7 @@ function go(y,q){S.y=Math.max(Y0,Math.min(Y1+.999,y));own=1;scr.scrollLeft=X(S.y
 function show(){untip();const y=Math.floor(S.y);if(document.activeElement!=$('yr'))$('yr').value=y;$('knob').setAttribute('aria-valuenow',y);$('knob').firstChild.style.transform=`rotate(${(S.y-Y0)*720/S.span}deg)`;need();paint();tune();if(y!=side.y)side();save()}
 scr.addEventListener('scroll',()=>{const y=Y0+(scr.scrollLeft+scr.clientWidth/2-pad)/ppy;if(own){own=0;if(Math.abs(y-S.y)*ppy<2)return}S.y=Math.max(Y0,Math.min(Y1+.999,y));hide();show()});
 function side(){const el=$('side');side.y=Math.floor(S.y);if(el.hidden)return;side.o=[];
-  el.innerHTML=`<button class="cl" aria-label="Close year list"><svg width="14" height="14" stroke="currentColor" stroke-width="2.4"><path d="M2 2l10 10M12 2L2 12"/></svg></button><h2>Meanwhile, in ${side.y}</h2>`+S.bands.map((b,i)=>{const s=new Set,a=EV.filter(e=>e.y==side.y&&(!b.q||b.re)&&pass(b,e)).sort((p,q)=>q.s-p.s).filter(e=>!s.has(e.m)&&s.add(e.m)).slice(0,3);
+  el.innerHTML=`<button class="cl" aria-label="Close year list"><svg width="14" height="14" stroke="currentColor" stroke-width="2.4"><path d="M2 2l10 10M12 2L2 12"/></svg></button><h2>Meanwhile, in ${side.y}</h2>`+S.bands.map((b,i)=>{const s=new Set,a=EV.filter(e=>e.y==side.y&&(!b.q||b.re)&&pass(b,e)).sort(rank).filter(e=>!s.has(e.m)&&s.add(e.m)).slice(0,3);
     return`<h3 style="background:${b.q?'#fff':TOP[b.t][1]}">${b.q?esc(b.q):TOP[b.t][0]}${b.r=='all'?'':', '+rname(b.r)}</h3>`+(a.map(e=>`<button data-o="${side.o.push(e)-1}">${esc(e.t)}</button>`).join('')||'<p>Nothing listed this year.</p>')}).join('')}
 /* ---- tuner strip ---- */
 function tune(){const c=$('tuner').firstChild,w=c.clientWidth,h=52,r=devicePixelRatio||1;if(!w)return;if(c.width!=Math.round(w*r)){c.width=w*r;c.height=h*r}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
@@ -351,6 +354,7 @@ $('no').onclick=()=>$('dlg').close();
 $('ok').onclick=()=>{const q=$('kw').value.trim();S.bands.push(q?{q,r:$('rg').value}:{t:pick,r:$('rg').value});$('dlg').close();layout();scr.scrollTop=1e6};
 
 spans();const ro=new ResizeObserver(relay);ro.observe(scr);
-document.fonts.load('700 14px "Archivo Narrow"').finally(()=>{for(const k in wid)delete wid[k];relay()});
+/* 700 is measured for the labels, 600 is drawn on the tuner strip */
+Promise.allSettled([700,600].map(w=>document.fonts.load(w+' 14px "Archivo Narrow"'))).then(()=>{for(const k in wid)delete wid[k];relay()});
 }
 </script></body></html>

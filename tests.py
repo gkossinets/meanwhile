@@ -41,6 +41,15 @@ try:
   v.goto('about:blank');v.goto(U+'#y9999-10-constructor-toString-q003cimg0020src003dx003e-zz');v.wait_for_selector('.band');v.wait_for_timeout(500);assert v.input_value('#yr')=='1900' and v.locator('.band').count()==1 and v.locator('.band img').count()==0
   v.goto('about:blank');v.goto(U+'#nonsense');v.wait_for_selector('.ev')
   m=b.new_page(viewport={'width':390,'height':780});m.on('pageerror',lambda e:er.append(str(e)));m.goto('http://localhost:8765');m.wait_for_timeout(1800);shot(m,'phone');assert m.evaluate('document.documentElement.scrollWidth')==390
+  # the same link shows the same events whichever data file arrives first
+  views=[]
+  for late in('1500','1550'):
+    c=b.new_context(viewport={'width':1360,'height':860});o=c.new_page();o.on('pageerror',lambda e:er.append(str(e)));held=[]
+    o.route(f'**/data/{late}.json',lambda r:held.append(r))
+    o.goto(U+'#y1550-100-world-music-literature-science-art');o.wait_for_selector('.ev');o.wait_for_timeout(600);assert held
+    with o.expect_response(f'**/data/{late}.json'):held[0].continue_()
+    o.wait_for_timeout(600);views.append(o.evaluate("[...document.querySelectorAll('.ev,#side [data-o]')].map(e=>e.textContent+'|'+e.style.left+'|'+e.style.top)"));c.close()
+  assert len(views[0])>50 and views[0]==views[1],('order of arrival changes the view',sorted(set(views[0])^set(views[1]))[:6])
   # phones: the menus wait behind a button and the deck is one slim row, so the screen gets the space
   for w,h,least in((390,780,.8),(844,390,.6)):
     c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True);m=c.new_page();m.on('pageerror',lambda e:er.append(str(e)))
