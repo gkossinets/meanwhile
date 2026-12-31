@@ -62,8 +62,21 @@ try:
     a,d=size('#side'),size('.deck');assert a['y']+a['height']<=d['y'],(a,d)
     t=size('#tuner');m.touchscreen.tap(t['x']+t['width']*.8,t['y']+30);y=m.input_value('#yr');assert int(y)>1700 and y in m.locator('#side h2').inner_text()
     m.tap('#side .cl');assert m.locator('#side').is_hidden() and m.get_attribute('#list','aria-pressed')=='false'
+    # maximized: only the timeline is left, at the same year, and one tap brings the rest back
+    assert m.locator('#min').is_hidden();m.tap('#burger');m.tap('#list');y=m.input_value('#yr');m.tap('#max');m.wait_for_timeout(500);shot(m,f'max{w}')
+    for q in('.top','.deck','#side'):assert m.locator(q).is_hidden(),q
+    assert size('.tube')['height']>=.98*m.evaluate('innerHeight'),size('.tube')
+    assert m.input_value('#yr')==y;m.evaluate("document.getElementById('scr').scrollLeft-=200");m.wait_for_timeout(200);y2=m.input_value('#yr');assert int(y2)<int(y)
+    m.tap('#min');m.wait_for_timeout(500);assert m.locator('#min').is_hidden() and m.locator('.top').is_visible() and m.locator('#tuner').is_visible() and m.input_value('#yr')==y2
+    assert m.evaluate('!document.fullscreenElement')
+    # leaving the browser's full screen by its own gesture also brings the controls back
+    m.tap('#max');m.wait_for_timeout(500)
+    if m.evaluate('!!document.fullscreenElement'):m.evaluate('document.exitFullscreen()');m.wait_for_timeout(500);print('FULLSCREEN');assert m.locator('.top').is_visible()
+    else:m.tap('#min')
+    # without full screen support (iPhone) the page still maximizes
+    m.evaluate("document.documentElement.requestFullscreen=undefined");m.tap('#max');m.wait_for_timeout(300);assert m.locator('.deck').is_hidden() and m.locator('#min').is_visible()
     # a wider window gets the full controls back
     m.set_viewport_size({'width':1360,'height':860});m.wait_for_timeout(300)
-    assert m.locator('#burger').is_hidden() and m.locator('.deck #span').is_visible() and m.locator('.deck .src').is_visible() and m.locator('#sets').is_visible()
+    assert m.locator('#burger').is_hidden() and m.locator('#max').is_hidden() and m.locator('#min').is_hidden() and m.locator('.top').is_visible() and m.locator('.deck #span').is_visible() and m.locator('.deck .src').is_visible() and m.locator('#sets').is_visible()
   assert not er,er;print('PASS')
 finally:srv.kill()
