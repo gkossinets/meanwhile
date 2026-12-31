@@ -90,6 +90,7 @@ for (b,y),L in rows.items():
     if per[m]>=3:continue                                         # no composer takes over a year
     per[m]+=1;n+=1
     t=re.sub(r'\s*\((?:c\.|approximate date|date unknown)\)','',re.sub(r'^(?:unknown dates?|date unknown|undated|dates? unknown)\s*[:–-]\s*','',e['t'],flags=re.I).replace(' – some dates approximate','')).lstrip('.,;: ');t=t[:1].upper()+t[1:]
+    t=re.sub(r'\[\[(?:[^\[\]|]*\|)?|\]\]','',t)   # unclosed links in the source
     if len(t)>210:
       c=t[:210];i=max(c.rfind('. '),c.rfind('; '));t=c[:i+1] if i>90 else c[:c.rfind(' ')]+'…'
     d=e['d'] if not re.search('unknown|undated',e['d'],re.I) else ''

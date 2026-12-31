@@ -8,6 +8,10 @@ Parallel timelines, 1450 to 1900: what was happening at the same moment in polit
 
 Open http://localhost:8000. The site is static, so any host works (for Cloudflare Pages, set the output directory to `site`, with no build command). Opening `index.html` directly does not work: browsers block `fetch` on `file://`.
 
+## Share a view
+
+The address always describes what is on screen, and Copy link copies it. For example `#y1637-50-qopera-music-it-world-it` means the year 1637, 50 years on screen, a band for the keyword "opera", then music and world events in Italy. A region code follows its band; `noeras` and `nolives` switch those layers off. A link carries the arrangement, not the event data. Links from `localhost` only open on your own computer.
+
 ## What is where
 
 - `site/index.html`: the whole interface (plain HTML, CSS and JavaScript; no build step)

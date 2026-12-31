@@ -27,6 +27,19 @@ try:
     print(s['name'],vis);assert len(vis)==len(s['bands']);shot(g,f'set{i}')
   g.click('#eras');g.wait_for_timeout(200);assert g.locator('.er').count()==0
   g.locator('.ev').nth(3).dispatch_event('click');assert g.locator('#card a').count()>0
+  # links: a view survives the round trip, and visiting one does not overwrite saved bands
+  U='http://localhost:8765/';H='#y1637-50-qopera-music-it-qSaint0002dSa000ebns-world-non-noeras'
+  names="[...document.querySelectorAll('.band')].map(b=>b.ariaLabel+'/'+b.querySelector('select').value)"
+  c=b.new_context(permissions=['clipboard-read','clipboard-write'],viewport={'width':1360,'height':860});v=c.new_page();v.on('pageerror',lambda e:er.append(str(e)))
+  v.goto(U+H);v.wait_for_selector('.ev');v.wait_for_timeout(900)
+  assert v.evaluate(names)==['opera/all','Music/it','Saint-Sa\u00ebns/all','World events/non'],v.evaluate(names)
+  assert v.input_value('#yr')=='1637' and v.locator('.er').count()==0 and v.evaluate('location.hash')==H,v.evaluate('location.hash')
+  assert v.evaluate("localStorage.getItem('meanwhile-1')") is None
+  v.click('#share');v.wait_for_timeout(200);assert v.evaluate('navigator.clipboard.readText()')==U+H;shot(v,'share')
+  v.locator('.band .x').nth(0).click();v.wait_for_timeout(500);assert v.evaluate('location.hash')==H.replace('-qopera','') and v.evaluate("localStorage.getItem('meanwhile-1')")
+  v.evaluate("location.hash='#y1789-10-art-fr'");v.wait_for_timeout(600);assert v.evaluate(names)==['Art/fr'] and v.input_value('#yr')=='1789'
+  v.goto('about:blank');v.goto(U+'#y9999-10-constructor-toString-q003cimg0020src003dx003e-zz');v.wait_for_selector('.band');v.wait_for_timeout(500);assert v.input_value('#yr')=='1900' and v.locator('.band').count()==1 and v.locator('.band img').count()==0
+  v.goto('about:blank');v.goto(U+'#nonsense');v.wait_for_selector('.ev')
   m=b.new_page(viewport={'width':390,'height':780});m.on('pageerror',lambda e:er.append(str(e)));m.goto('http://localhost:8765');m.wait_for_timeout(1800);shot(m,'phone');assert m.evaluate('document.documentElement.scrollWidth')==390
   assert not er,er;print('PASS')
 finally:srv.kill()
