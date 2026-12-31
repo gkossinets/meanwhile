@@ -2,11 +2,13 @@
 
 Parallel timelines, 1450 to 1900: what was happening at the same moment in politics, music, literature, science, art and architecture. Turn the dial, drag the screen, stack the bands you want.
 
+**Try it at [meanwhile-browser.pages.dev](https://meanwhile-browser.pages.dev).**
+
 ## Run it
 
     cd site && python3 -m http.server 8000
 
-Open http://localhost:8000. The site is static, so any host works (for Cloudflare Pages, set the output directory to `site`, with no build command). Opening `index.html` directly does not work: browsers block `fetch` on `file://`.
+Open http://localhost:8000. The site is static, so any host works (the live one is on Cloudflare Pages, which deploys every push to `main`; output directory `site`, no build command). Opening `index.html` directly does not work: browsers block `fetch` on `file://`.
 
 ## Share a view
 
