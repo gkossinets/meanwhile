@@ -23,15 +23,18 @@ button,select{cursor:pointer}
 .key{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:#a92816;color:var(--lite)}
 .key[aria-pressed=true]{background:var(--lite);color:var(--ink)}
 select.key option{color:#1b1514;background:#fff}
+#menu{display:contents}
+#burger{display:none}
 </style>
 <header class="top"><h1>Meanwhile</h1>
-<select class="key" id="region-all" aria-label="Region for every band"></select>
+<button class="key" id="burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="20" height="16" fill="currentColor"><path d="M0 0h20v3H0zm0 6.5h20v3H0zm0 6.5h20v3H0z"/></svg></button>
+<div id="menu"><select class="key" id="region-all" aria-label="Region for every band"></select>
 <button class="key" id="sets">Sets</button>
 <button class="key" id="eras" aria-pressed="true">Eras</button>
 <button class="key" id="lives" aria-pressed="true">Lives</button>
 <button class="key" id="list" aria-pressed="false">Year list</button>
 <button class="key" id="add">Add band</button>
-<button class="key" id="share">Copy link</button></header>
+<button class="key" id="share">Copy link</button></div></header>
 
 <style>
 main{flex:1;display:flex;gap:10px;padding:0 14px;min-height:0}
@@ -70,7 +73,7 @@ aside{width:310px;flex:none;background:var(--lite);border-radius:20px;padding:16
 aside h2{font:800 22px/1.1 var(--w);font-stretch:125%;margin:0 0 10px}
 aside h3{font:700 15px/1.2 var(--f);margin:14px 0 4px;padding:4px 8px;border-radius:5px}
 aside button{display:block;width:100%;border:0;background:none;text-align:left;font:400 15px/1.35 var(--f);padding:6px 8px;border-radius:5px}
-aside button:hover{background:#1b151414}aside p{margin:4px 8px;font-size:14px}
+aside .cl{display:none;position:sticky;float:right;top:-10px;width:44px;height:44px;margin:-10px -10px 0 0;padding:0;background:var(--lite)}aside button:hover{background:#1b151414}aside p{margin:4px 8px;font-size:14px}
 @media(max-width:600px){.bh select{max-width:112px}}
 @media(max-width:900px){aside{position:fixed;inset:auto 14px 14px;width:auto;max-height:60dvh;z-index:20;box-shadow:0 8px 40px #0008}main{padding:0 8px}}
 </style>
@@ -88,7 +91,20 @@ aside button:hover{background:#1b151414}aside p{margin:4px 8px;font-size:14px}
 .mid{display:grid;gap:6px}.span{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:15px}
 .span .key{min-width:48px;padding:0 8px}
 .src{grid-column:1/-1;font-size:13px;margin:0;line-height:1.3}.src a{color:inherit}
-@media(max-width:600px){.top .key{font-size:15px;min-width:30%}.deck{grid-template-columns:minmax(0,1fr) auto;padding:8px 14px}.mid{grid-column:1/-1;grid-row:2}#knob{width:80px;height:80px}#knob i::before{height:18px}.top h1{flex:1 0 55%;order:-2}.top #share{order:-1}.top .key{padding:0 10px;flex:1}}
+/* Phones, upright or sideways: menus behind a button, one slim row for the tuner. Same query as PHONE in the script. */
+@media(max-width:600px),(max-height:500px){
+.top{position:relative;padding:4px 8px 4px 14px;flex-wrap:nowrap}
+#burger{display:grid;place-items:center;width:48px;padding:0}
+#menu{display:none;position:absolute;right:8px;top:100%;z-index:25;width:min(360px,calc(100vw - 16px));max-height:calc(100dvh - 60px);overflow:auto;overscroll-behavior:contain;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:12px;background:var(--case);box-shadow:0 0 0 3px var(--dark),0 12px 40px #0008}
+#menu.open{display:grid}
+#menu #region-all,#menu .span,#menu .src{grid-column:1/-1}
+main{position:relative;padding:0 8px}
+aside{position:absolute;inset:auto 8px 0;max-height:75%}
+aside .cl{display:grid;place-items:center}
+.deck{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:6px 14px 8px}
+#yr{font-size:28px}
+#knob{width:56px;height:56px;border-width:4px}#knob i::before{top:4px;width:5px;height:14px}
+}
 dialog{border:0;border-radius:16px;padding:20px;background:var(--lite);color:var(--ink);width:min(440px,calc(100vw - 28px))}
 dialog::backdrop{background:#1b1514aa}
 dialog h2{font:800 22px/1.1 var(--w);font-stretch:125%;margin:0 0 14px}
@@ -227,7 +243,7 @@ function go(y,q){S.y=Math.max(Y0,Math.min(Y1+.999,y));own=1;scr.scrollLeft=X(S.y
 function show(){untip();const y=Math.floor(S.y);if(document.activeElement!=$('yr'))$('yr').value=y;$('knob').setAttribute('aria-valuenow',y);$('knob').firstChild.style.transform=`rotate(${(S.y-Y0)*720/S.span}deg)`;need();paint();tune();if(y!=side.y)side();save()}
 scr.addEventListener('scroll',()=>{const y=Y0+(scr.scrollLeft+scr.clientWidth/2-pad)/ppy;if(own){own=0;if(Math.abs(y-S.y)*ppy<2)return}S.y=Math.max(Y0,Math.min(Y1+.999,y));hide();show()});
 function side(){const el=$('side');side.y=Math.floor(S.y);if(el.hidden)return;side.o=[];
-  el.innerHTML=`<h2>Meanwhile, in ${side.y}</h2>`+S.bands.map((b,i)=>{const s=new Set,a=EV.filter(e=>e.y==side.y&&(!b.q||b.re)&&pass(b,e)).sort((p,q)=>q.s-p.s).filter(e=>!s.has(e.m)&&s.add(e.m)).slice(0,3);
+  el.innerHTML=`<button class="cl" aria-label="Close year list"><svg width="14" height="14" stroke="currentColor" stroke-width="2.4"><path d="M2 2l10 10M12 2L2 12"/></svg></button><h2>Meanwhile, in ${side.y}</h2>`+S.bands.map((b,i)=>{const s=new Set,a=EV.filter(e=>e.y==side.y&&(!b.q||b.re)&&pass(b,e)).sort((p,q)=>q.s-p.s).filter(e=>!s.has(e.m)&&s.add(e.m)).slice(0,3);
     return`<h3 style="background:${b.q?'#fff':TOP[b.t][1]}">${b.q?esc(b.q):TOP[b.t][0]}${b.r=='all'?'':', '+rname(b.r)}</h3>`+(a.map(e=>`<button data-o="${side.o.push(e)-1}">${esc(e.t)}</button>`).join('')||'<p>Nothing listed this year.</p>')}).join('')}
 /* ---- tuner strip ---- */
 function tune(){const c=$('tuner').firstChild,w=c.clientWidth,h=52,r=devicePixelRatio||1;if(!w)return;if(c.width!=Math.round(w*r)){c.width=w*r;c.height=h*r}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);
@@ -281,7 +297,7 @@ function tip(e,at,px){const el=$('tip'),me=++tn,draw=()=>{const a=about(e),t=e.t
     el.innerHTML=`<b>${esc(when(e))}</b>${t?`<p>${esc(t)}</p>`:''}${a?`<p>${esc(a)}</p>`:''}`;el.hidden=false;
     const r=at.getBoundingClientRect(),h=el.offsetHeight,w=el.offsetWidth;el.style.left=Math.max(14,Math.min(innerWidth-w-14,px))+'px';el.style.top=(r.bottom+h+16<innerHeight?r.bottom+8:Math.max(8,r.top-h-8))+'px'};
   draw();more(e).then(()=>{if(me==tn&&at.isConnected&&ABOUT[e.n||e.m])draw()})}
-const TG='.ev,.lf,.er,#side button';
+const TG='.ev,.lf,.er,#side [data-o]';
 addEventListener('pointerover',e=>{if(e.pointerType!='mouse')return;const v=e.target.closest?.(TG);if(v&&v.contains(e.relatedTarget))return;untip();if(!v||dr||!$('card').hidden)return;const px=e.clientX-20;tt=setTimeout(()=>v.isConnected&&tip(item(v),v,px),180)});
 document.documentElement.addEventListener('pointerleave',untip);
 addEventListener('focusin',e=>{const v=e.target.closest(TG);if(v&&v.matches(':focus-visible'))tip(item(v),v,v.getBoundingClientRect().left);else untip()});
@@ -291,7 +307,16 @@ function card(e,at){untip();back=at;const c=$('card'),ln=e.era?[e.m]:e.n?[e.n]:[
 $('card').onclick=e=>{if(e.target.closest('.cl')){hide();back?.isConnected&&back.focus({preventScroll:true})}};
 addEventListener('keydown',e=>{if(e.key=='Escape')hide()});
 addEventListener('pointerdown',e=>{if(!e.target.closest('#card,.ev,.lf,.er,#side'))hide()});
-$('side').onclick=e=>{const b=e.target.closest('button');if(b)card(side.o[b.dataset.o],b)};
+$('side').onclick=e=>{if(e.target.closest('.cl'))return $('list').click();const b=e.target.closest('button');if(b)card(side.o[b.dataset.o],b)};
+/* ---- phones: the top row, the zoom buttons and the credits share one menu ---- */
+const PHONE=matchMedia('(max-width:600px),(max-height:500px)'),menu=o=>{$('menu').classList.toggle('open',o);$('burger').setAttribute('aria-expanded',o)};
+const src=document.querySelector('.src'),place=()=>{menu(false);if(PHONE.matches)$('menu').append($('span'),src);else{document.querySelector('.mid').append($('span'));document.querySelector('.deck').append(src)}};
+place();PHONE.addEventListener('change',place);
+$('burger').onclick=()=>{hide();menu(!$('menu').classList.contains('open'))};
+/* Eras, Lives, region and zoom keep the menu open so several can be changed; the rest lead elsewhere. */
+$('menu').addEventListener('click',e=>{if(e.target.closest('#sets,#list,#add,#share'))menu(false)});
+addEventListener('pointerdown',e=>{if(!e.target.closest('#menu,#burger'))menu(false)});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&$('menu').classList.contains('open')){menu(false);$('burger').focus()}});
 /* ---- top row and dialog ---- */
 $('region-all').innerHTML='<option value="">All regions</option>'+ropts();
 $('region-all').onchange=e=>{for(const b of S.bands)b.r=e.target.value;e.target.value='';layout()};

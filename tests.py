@@ -41,5 +41,29 @@ try:
   v.goto('about:blank');v.goto(U+'#y9999-10-constructor-toString-q003cimg0020src003dx003e-zz');v.wait_for_selector('.band');v.wait_for_timeout(500);assert v.input_value('#yr')=='1900' and v.locator('.band').count()==1 and v.locator('.band img').count()==0
   v.goto('about:blank');v.goto(U+'#nonsense');v.wait_for_selector('.ev')
   m=b.new_page(viewport={'width':390,'height':780});m.on('pageerror',lambda e:er.append(str(e)));m.goto('http://localhost:8765');m.wait_for_timeout(1800);shot(m,'phone');assert m.evaluate('document.documentElement.scrollWidth')==390
+  # phones: the menus wait behind a button and the deck is one slim row, so the screen gets the space
+  for w,h,least in((390,780,.8),(844,390,.6)):
+    c=b.new_context(viewport={'width':w,'height':h},has_touch=True,is_mobile=True);m=c.new_page();m.on('pageerror',lambda e:er.append(str(e)))
+    m.goto(U);m.wait_for_selector('.ev');m.wait_for_timeout(900);shot(m,f'phone{w}')
+    size=lambda q:m.locator(q).bounding_box()
+    assert size('.tube')['height']>=least*h,(w,size('.tube'))
+    for q in('#sets','#span','.src'):assert m.locator(q).is_hidden(),q
+    for q in('#yr','#tuner','#knob'):assert m.locator(q).is_visible(),q
+    m.tap('#burger');shot(m,f'menu{w}')
+    for q in('#region-all','#sets','#eras','#lives','#list','#add','#share','#span','.src'):
+      m.locator(q).scroll_into_view_if_needed();assert m.locator(q).is_visible(),q
+    m.tap('#eras');assert m.locator('#menu').is_visible() and m.get_attribute('#eras','aria-pressed')=='false'
+    m.tap('#span [data-s="50"]');assert m.locator('#menu').is_visible() and m.get_attribute('#span [data-s="50"]','aria-pressed')=='true'
+    m.keyboard.press('Escape');assert m.locator('#menu').is_hidden() and m.evaluate('document.activeElement.id')=='burger'
+    m.tap('#burger');m.tap('#yr');assert m.locator('#menu').is_hidden()
+    m.tap('#burger');m.tap('#sets');assert m.locator('#menu').is_hidden() and m.locator('#sdlg').is_visible();m.tap('#sno')
+    # the year list leaves the tuner in reach and closes in one tap
+    m.tap('#burger');m.tap('#list');assert m.locator('#menu').is_hidden();shot(m,f'list{w}')
+    a,d=size('#side'),size('.deck');assert a['y']+a['height']<=d['y'],(a,d)
+    t=size('#tuner');m.touchscreen.tap(t['x']+t['width']*.8,t['y']+30);y=m.input_value('#yr');assert int(y)>1700 and y in m.locator('#side h2').inner_text()
+    m.tap('#side .cl');assert m.locator('#side').is_hidden() and m.get_attribute('#list','aria-pressed')=='false'
+    # a wider window gets the full controls back
+    m.set_viewport_size({'width':1360,'height':860});m.wait_for_timeout(300)
+    assert m.locator('#burger').is_hidden() and m.locator('.deck #span').is_visible() and m.locator('.deck .src').is_visible() and m.locator('#sets').is_visible()
   assert not er,er;print('PASS')
 finally:srv.kill()
